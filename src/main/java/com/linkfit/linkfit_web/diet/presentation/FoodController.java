@@ -35,4 +35,17 @@ public class FoodController {
             @PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(foodService.searchFoods(keyword, lastFoodId, pageable));
     }
+
+    @Operation(
+        summary = "유사 음식 검색 (오타/유사도)",
+        description = "입력한 키워드와 유사한 음식들을 similarity(유사도 점수) 순으로 정렬하여 반환합니다. "
+            + "(예: '닭가슴스' 검색 시 오타를 감지하여 '닭가슴살' 추천)"
+    )
+    @GetMapping("/similar")
+    public ResponseEntity<java.util.List<FoodResponse>> getSimilarFoods(
+            @RequestParam String keyword,
+            @RequestParam(defaultValue = "0.3") double threshold,
+            @RequestParam(defaultValue = "20") int limit) {
+        return ResponseEntity.ok(foodService.getSimilarFoods(keyword, threshold, limit));
+    }
 }

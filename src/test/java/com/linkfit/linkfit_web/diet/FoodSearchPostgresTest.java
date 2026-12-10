@@ -20,6 +20,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -101,6 +102,20 @@ class FoodSearchPostgresTest {
         Slice<FoodResponse> page = search(null, 2);
         assertThat(page.getContent()).isEmpty();
         assertThat(page.hasNext()).isFalse();
+    }
+
+    @Test
+    @Sql("/db/migration/V21__add_pg_trgm_extension_and_gin_indexes.sql")
+    void 부분_검색에_실패한_오타도_유사도_순으로_후보를_조회한다() {
+        long closest = insert("Protein", null);
+        long next = insert("Protein Shake", null);
+        insert("Oatmeal", null);
+
+        assertThat(service.searchFoods("proteinn", null, PageRequest.of(0, 2)).getContent()).isEmpty();
+        assertThat(service.getSimilarFoods("proteinn", 0.3, 2)).extracting(FoodResponse::getId)
+                .containsExactly(closest, next);
+        assertThat(service.getSimilarFoods("proteinn", 0.3, 1)).extracting(FoodResponse::getId)
+                .containsExactly(closest);
     }
 
     private Slice<FoodResponse> search(Long lastFoodId, int size) {

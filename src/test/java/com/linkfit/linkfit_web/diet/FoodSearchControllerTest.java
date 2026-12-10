@@ -59,4 +59,17 @@ class FoodSearchControllerTest {
 
         verify(service).searchFoods("닭가슴살", 42L, page);
     }
+
+    @Test
+    void 유사_검색은_기본_유사도와_최대_건수로_후보를_조회한다() throws Exception {
+        when(service.getSimilarFoods("proteinn", 0.3, 20)).thenReturn(
+                List.of(FoodResponse.builder().id(42L).foodName("Protein").build()));
+
+        mvc.perform(get("/api/foods/similar").param("keyword", "proteinn"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(42))
+                .andExpect(jsonPath("$[0].foodName").value("Protein"));
+
+        verify(service).getSimilarFoods("proteinn", 0.3, 20);
+    }
 }

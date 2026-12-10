@@ -37,4 +37,12 @@ public class FoodService {
         return foodSlice.map(FoodResponse::from);
     }
 
+    /**
+     * 입력된 키워드와 유사한 음식 목록을 추천 순으로 반환합니다. (pg_trgm similarity 활용)
+     */
+    public List<FoodResponse> getSimilarFoods(String keyword, double threshold, int limit) {
+        return foodRepository.findSimilarFoods(keyword, threshold, limit).stream()
+                .map(FoodResponse::from)
+                .toList();
+    }
 }
