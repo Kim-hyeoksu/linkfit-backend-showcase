@@ -75,9 +75,9 @@ JAR 생성까지 할 필요 없이 PT 기본 테스트만 실행하려면 다음
 ./scripts/test-pt-postgres.sh
 ```
 
-이 스크립트는 설치된 PostgreSQL 도구로 로컬 임시 DB를 시작하고, 테스트에 사용할 접속 주소를 `PT_TEST_DB_URL`로 설정한다. 내부에서 `./gradlew test --rerun --tests '*PtSchedule*Test'`를 실행한다. `--rerun`은 이전 테스트 결과가 있어도 새 DB에서 테스트 태스크를 다시 실행하게 한다. `'*PtSchedule*Test'` 패턴은 위의 세 클래스와 `PtSchedulePostgresTest`를 함께 선택한다.
+이 스크립트는 설치된 PostgreSQL 도구로 로컬 임시 DB를 시작하고, 테스트에 사용할 접속 주소를 `PT_TEST_DB_URL`로 설정한다. 내부에서 `./gradlew test --rerun --tests '*PtSchedule*Test' --tests '*WorkoutSession*Test'`를 실행한다. `--rerun`은 이전 테스트 결과가 있어도 새 DB에서 테스트 태스크를 다시 실행하게 한다. `'*PtSchedule*Test'` 패턴은 위의 세 클래스와 `PtSchedulePostgresTest`를 함께 선택한다.
 
-전용 임시 PostgreSQL을 띄워 **기본 테스트 68개와 PostgreSQL 통합 테스트 19개**를 한 번에 실행한다. `PtSchedulePostgresTest`에서 두 트랜잭션이 같은 일정 행을 읽은 뒤 하나는 승인, 다른 하나는 거절하도록 한다. **한쪽만 커밋되고 다른 쪽은 버전 충돌이 발생하는지** 확인한다. 실제 JPQL 충돌 조회와 제안 시간 점유, 예약 횟수 범위, 롤백과 커밋 후 이벤트, 기존 행의 V22 SQL 적용도 검증한다.
+공용 스크립트는 PT 일정 테스트 87개와 [운동 기록 테스트 6개](WORKOUT_SESSION_SYNC.md)를 함께 실행한다. `PtSchedulePostgresTest`에서 두 트랜잭션이 같은 일정 행을 읽은 뒤 하나는 승인, 다른 하나는 거절하도록 한다. **한쪽만 커밋되고 다른 쪽은 버전 충돌이 발생하는지** 확인한다. 실제 JPQL 충돌 조회와 제안 시간 점유, 예약 횟수 범위, 롤백과 커밋 후 이벤트, 기존 행의 V22 SQL 적용도 검증한다.
 
 스크립트는 기본적으로 PATH의 `pg_config --bindir`로 실행 파일 위치를 찾는다. `pg_config`가 없거나 그 경로에 `initdb`, `pg_ctl`, `createdb`가 없으면 `PG_BIN`에 PostgreSQL 설치 경로의 `bin` 디렉터리를 지정한다. 여러 버전 중 특정 버전을 선택할 때도 쓸 수 있다.
 

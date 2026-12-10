@@ -47,4 +47,4 @@ started=true
 export PT_TEST_DB_URL="jdbc:postgresql://127.0.0.1:$port/linkfit_pt_test"
 
 cd "$root"
-./gradlew test --rerun --tests '*PtSchedule*Test' "$@"
+./gradlew test --rerun --tests '*PtSchedule*Test' --tests '*WorkoutSession*Test' "$@"
