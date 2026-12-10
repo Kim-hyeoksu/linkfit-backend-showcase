@@ -37,9 +37,9 @@ Gradle Wrapper가 `test` 태스크를 실행하고, `--tests`로 운동 기록 �
 ./scripts/test-pt-postgres.sh
 ```
 
-스크립트가 새 PostgreSQL을 로컬에서 시작하고 접속 주소를 Gradle에 전달한 뒤 PT 일정과 운동 기록 테스트를 실행한다. 테스트를 마치면 DB를 종료하고 임시 디렉터리를 정리한다.
+스크립트가 새 PostgreSQL을 로컬에서 시작하고 접속 주소를 Gradle에 전달한 뒤 PT 일정·운동 기록·음식 검색 테스트를 실행한다. 테스트를 마치면 DB를 종료하고 임시 디렉터리를 정리한다.
 
-`pg_config --bindir`에서 PostgreSQL 도구를 찾지 못하거나 버전을 지정하려면 명령 앞에 `PG_BIN`을 붙인다. [PostgreSQL 실행 환경 안내](../README.md#postgresql에서-동시-변경-재현하기)
+`pg_config --bindir`에서 PostgreSQL 도구를 찾지 못하거나 버전을 지정하려면 명령 앞에 `PG_BIN`을 붙인다. [PostgreSQL 실행 환경 안내](../README.md#postgresql에서-통합-테스트-실행하기)
 
 | 검증 상황 | 통합 테스트에서 확인하는 동작 |
 | --- | --- |
