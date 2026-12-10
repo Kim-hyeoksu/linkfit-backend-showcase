@@ -49,17 +49,23 @@
 ./gradlew clean build
 ```
 
-PostgreSQL 없이 빌드하고 기본 테스트 68개를 실행한다. 빌드 산출물 없이 PT 기본 테스트만 실행하려면 다음 명령으로 대상 클래스를 지정한다.
+`./gradlew`는 저장소의 Gradle Wrapper를 실행한다. `clean`은 이전 `build/` 산출물을 지운다. `build`는 소스를 컴파일하고 JAR 생성과 검증을 수행한다. 전용 DB 설정 없이 실행하면 서비스·도메인·컨트롤러 테스트 68개로 PT 규칙과 API 응답을 검증할 수 있다.
+
+JAR 생성까지 할 필요 없이 PT 기본 테스트만 실행하려면 다음 명령을 쓴다.
 
 ```bash
 ./gradlew test --tests '*PtScheduleServiceTest' --tests '*PtScheduleDomainTest' --tests '*PtScheduleControllerTest'
 ```
 
-| 테스트 | 확인할 동작 |
+- `test`는 테스트 실행에 필요한 소스를 컴파일하고 테스트 태스크를 실행한다.
+- `--tests`는 뒤에 오는 클래스 이름 패턴으로 실행 대상을 고른다. 세 번 지정했으므로 서비스·도메인·컨트롤러 테스트가 각각 포함된다.
+- 패턴 앞의 `*`는 클래스 이름 앞의 패키지 경로가 달라도 매치하도록 하는 Gradle의 와일드카드다. 작은따옴표는 셸이 `*`를 파일 경로로 확장하지 않도록 한다.
+
+| 실행 대상 | 확인할 수 있는 기능 |
 | --- | --- |
-| 도메인 | 상태별로 허용되는 승인·거절·재제안 등의 전이 |
-| 서비스 | 권한·시간 경계·일정 충돌·잔여 횟수 검증, 실패 시 상태와 알림 유지 |
-| 컨트롤러 | 인증 사용자 전달, 중첩 DTO 검증, 400·401·403·404·409 응답 매핑 |
+| `PtScheduleServiceTest` | 매칭이 종료된 회원의 신청을 승인할 수 없는지, 확정 직전에 다른 일정과의 시간 겹침과 잔여 횟수를 다시 검사하는지 확인한다. |
+| `PtScheduleDomainTest` | 신청 상태에서만 승인할 수 있는지, 대기 상태인 일정만 거절할 수 있는지처럼 일정 객체의 상태 전이 규칙을 확인한다. |
+| `PtScheduleControllerTest` | 인증된 사용자 ID가 서비스로 전달되는지, 필수 값이 빠지면 HTTP 400을 반환하는지, 낙관적 잠금 예외를 HTTP 409로 매핑하는지 확인한다. |
 
 컨트롤러 테스트는 독립 MockMvc로 실행하므로 운영 Security 필터 체인은 별도 검증 범위다.
 
@@ -69,6 +75,8 @@ PostgreSQL 없이 빌드하고 기본 테스트 68개를 실행한다. 빌드 �
 ./scripts/test-pt-postgres.sh
 ```
 
+이 스크립트는 설치된 PostgreSQL 도구로 로컬 임시 DB를 시작하고, 테스트에 사용할 접속 주소를 `PT_TEST_DB_URL`로 설정한다. 내부에서 `./gradlew test --rerun --tests '*PtSchedule*Test'`를 실행한다. `--rerun`은 이전 테스트 결과가 있어도 새 DB에서 테스트 태스크를 다시 실행하게 한다. `'*PtSchedule*Test'` 패턴은 위의 세 클래스와 `PtSchedulePostgresTest`를 함께 선택한다.
+
 전용 임시 PostgreSQL을 띄워 **기본 테스트 68개와 PostgreSQL 통합 테스트 19개**를 한 번에 실행한다. `PtSchedulePostgresTest`에서 두 트랜잭션이 같은 일정 행을 읽은 뒤 하나는 승인, 다른 하나는 거절하도록 한다. **한쪽만 커밋되고 다른 쪽은 버전 충돌이 발생하는지** 확인한다. 실제 JPQL 충돌 조회와 제안 시간 점유, 예약 횟수 범위, 롤백과 커밋 후 이벤트, 기존 행의 V22 SQL 적용도 검증한다.
 
 스크립트는 기본적으로 PATH의 `pg_config --bindir`로 실행 파일 위치를 찾는다. `pg_config`가 없거나 그 경로에 `initdb`, `pg_ctl`, `createdb`가 없으면 `PG_BIN`에 PostgreSQL 설치 경로의 `bin` 디렉터리를 지정한다. 여러 버전 중 특정 버전을 선택할 때도 쓸 수 있다.
@@ -77,7 +85,7 @@ PostgreSQL 없이 빌드하고 기본 테스트 68개를 실행한다. 빌드 �
 PG_BIN=/opt/homebrew/opt/postgresql@16/bin ./scripts/test-pt-postgres.sh
 ```
 
-위 경로는 macOS Homebrew의 PostgreSQL 16 예시다. 다른 환경에서는 설치 경로에 맞게 바꾼다. 테스트는 Hibernate가 생성한 전용 DB 스키마에서 실행한다. 운영 DB와 FCM 전송은 별도 검증 범위다. [실행 환경 안내](../README.md#postgresql에서-동시-변경-재현하기)
+명령 앞의 `PG_BIN=…`는 이 스크립트를 실행하는 동안 사용할 PostgreSQL 도구 디렉터리를 지정한다. 위 경로는 macOS Homebrew의 PostgreSQL 16 예시다. 다른 환경에서는 설치 경로에 맞게 바꾼다. 테스트는 Hibernate가 생성한 전용 DB 스키마에서 실행한다. 운영 DB와 FCM 전송은 별도 검증 범위다. [실행 환경 안내](../README.md#postgresql에서-동시-변경-재현하기)
 
 ## 테스트 결과를 읽는 방법
 

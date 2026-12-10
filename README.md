@@ -27,6 +27,8 @@
 ./gradlew clean build
 ```
 
+`./gradlew`는 저장소가 지정한 Gradle 버전을 실행하는 Wrapper입니다. `clean`은 이전 빌드 결과를 지우고, `build`는 코드를 컴파일한 뒤 JAR 생성과 테스트를 수행합니다.
+
 PostgreSQL 없이 프로젝트를 빌드하고 **서비스·도메인·컨트롤러 테스트 68개**를 실행합니다. 상태별 승인·거절 권한, 확정 직전의 시간·충돌·잔여 횟수 검증, 잘못된 요청과 낙관적 잠금 예외의 HTTP 응답 매핑을 확인할 수 있습니다. PostgreSQL 통합 테스트는 전용 DB 설정이 없으면 건너뜁니다.
 
 ### PostgreSQL에서 동시 변경 재현하기
@@ -37,6 +39,8 @@ macOS/Linux에서 PostgreSQL의 `initdb`, `pg_ctl`, `createdb`를 사용할 수 
 ./scripts/test-pt-postgres.sh
 ```
 
+`./scripts/test-pt-postgres.sh`는 저장소에 포함된 셸 스크립트입니다. 새 로컬 DB를 준비하고 접속 주소를 `PT_TEST_DB_URL`로 넘긴 뒤, Gradle에서 PT 테스트만 다시 실행합니다.
+
 스크립트가 전용 임시 DB를 띄우고 **기본 테스트 68개와 PostgreSQL 통합 테스트 19개, 총 87개**를 실행합니다. 같은 일정을 두 트랜잭션에서 동시에 승인·거절할 때 한쪽만 커밋되는지 확인합니다. 실제 일정 충돌 조회, 롤백, V22 SQL 적용도 확인합니다. 테스트가 끝나면 스크립트가 임시 DB를 정리합니다.
 
 `PG_BIN`은 `pg_config`가 PATH에 없거나, `pg_config --bindir`가 필요한 실행 파일을 찾지 못할 때 지정합니다. PostgreSQL이 여러 버전 설치돼 원하는 버전을 직접 선택할 때도 사용합니다. 예를 들어 Homebrew의 PostgreSQL 16을 사용하려면 다음과 같이 실행합니다.
@@ -46,6 +50,8 @@ PG_BIN=/opt/homebrew/opt/postgresql@16/bin ./scripts/test-pt-postgres.sh
 ```
 
 위 명령은 같은 87개 테스트를 실행하며, PostgreSQL의 `bin` 경로만 직접 지정합니다. 기본 포트 55439가 사용 중이면 `PT_TEST_PORT=55440 ./scripts/test-pt-postgres.sh`처럼 바꿀 수 있습니다.
+
+명령 앞의 `PG_BIN=…`과 `PT_TEST_PORT=…`는 해당 실행에만 적용할 설정입니다. 클래스별로 어떤 동작을 검증하는지는 [PT 테스트 실행 안내](docs/PT_SCHEDULE_VALIDATION.md#테스트-실행)에서 확인할 수 있습니다.
 
 두 경로의 테스트 결과는 실행 후 `build/reports/tests/test/index.html`에서 확인합니다. 2026-12-10 로컬 검증에서는 기본 테스트 68개와 PostgreSQL을 포함한 전체 87개가 각각 통과했습니다.
 
