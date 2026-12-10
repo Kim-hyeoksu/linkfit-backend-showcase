@@ -41,24 +41,43 @@
 
 ## 테스트 실행
 
-서비스·도메인·API 테스트:
+### 빠르게 검증하기
+
+저장소 루트에서 JDK 17로 실행한다.
+
+```bash
+./gradlew clean build
+```
+
+PostgreSQL 없이 빌드하고 기본 테스트 68개를 실행한다. 빌드 산출물 없이 PT 기본 테스트만 실행하려면 다음 명령으로 대상 클래스를 지정한다.
 
 ```bash
 ./gradlew test --tests '*PtScheduleServiceTest' --tests '*PtScheduleDomainTest' --tests '*PtScheduleControllerTest'
 ```
 
-PostgreSQL 테스트는 전용 임시 인스턴스를 띄우는 스크립트로 실행한다.
+| 테스트 | 확인할 동작 |
+| --- | --- |
+| 도메인 | 상태별로 허용되는 승인·거절·재제안 등의 전이 |
+| 서비스 | 권한·시간 경계·일정 충돌·잔여 횟수 검증, 실패 시 상태와 알림 유지 |
+| 컨트롤러 | 인증 사용자 전달, 중첩 DTO 검증, 400·401·403·404·409 응답 매핑 |
+
+컨트롤러 테스트는 독립 MockMvc로 실행하므로 운영 Security 필터 체인은 별도 검증 범위다.
+
+### PostgreSQL에서 동시 변경 재현하기
 
 ```bash
 ./scripts/test-pt-postgres.sh
 ```
 
-수동 실행 시 전용 `linkfit_pt_test` DB와 `pt_test` 사용자를 준비하고 `PT_TEST_DB_URL`에 루프백 JDBC 주소를 전달한다. 통합 테스트는 테스트 스키마를 생성·삭제한다. [실행 환경 안내](../README.md#직접-확인하기)
+전용 임시 PostgreSQL을 띄워 **기본 테스트 68개와 PostgreSQL 통합 테스트 19개**를 한 번에 실행한다. `PtSchedulePostgresTest`에서 두 트랜잭션이 같은 일정 행을 읽은 뒤 하나는 승인, 다른 하나는 거절하도록 한다. **한쪽만 커밋되고 다른 쪽은 버전 충돌이 발생하는지** 확인한다. 실제 JPQL 충돌 조회와 제안 시간 점유, 예약 횟수 범위, 롤백과 커밋 후 이벤트, 기존 행의 V22 SQL 적용도 검증한다.
 
-- 서비스: 상태·권한·시간 경계·충돌·횟수·실패 시 상태와 알림 유지.
-- API: 인증 principal 전달, 중첩 DTO 검증, 400·401·403·404·409 응답. 실제 Security 필터 전체를 실행하는 테스트는 아님.
-- PostgreSQL: 실제 JPQL 조건, 제안 시간 점유, 예약 횟수 범위, 롤백과 커밋 후 이벤트, 버전 마이그레이션, 같은 일정의 동시 변경.
-- DB 스키마는 테스트에서 Hibernate로 생성하며 외부 FCM 전송은 검증하지 않는다.
+스크립트는 기본적으로 PATH의 `pg_config --bindir`로 실행 파일 위치를 찾는다. `pg_config`가 없거나 그 경로에 `initdb`, `pg_ctl`, `createdb`가 없으면 `PG_BIN`에 PostgreSQL 설치 경로의 `bin` 디렉터리를 지정한다. 여러 버전 중 특정 버전을 선택할 때도 쓸 수 있다.
+
+```bash
+PG_BIN=/opt/homebrew/opt/postgresql@16/bin ./scripts/test-pt-postgres.sh
+```
+
+위 경로는 macOS Homebrew의 PostgreSQL 16 예시다. 다른 환경에서는 설치 경로에 맞게 바꾼다. 테스트는 Hibernate가 생성한 전용 DB 스키마에서 실행한다. 운영 DB와 FCM 전송은 별도 검증 범위다. [실행 환경 안내](../README.md#postgresql에서-동시-변경-재현하기)
 
 ## 테스트 결과를 읽는 방법
 
